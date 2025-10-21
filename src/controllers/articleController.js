@@ -14,8 +14,17 @@ module.exports = {
   },
   list: async (req, res) => {
     try {
-      const articles = await Article.find({ published: true }).populate("author", "name email");
-      res.json(articles);
+      let query = { $or: [{ published: true }] };
+      if (req.user) {
+        query.$or.push({ author: req.user._id });
+      }
+      const articles = await Article.find(query).populate("author", "name avatar");
+      const articlesWithOwnership = articles.map((article) => {
+        const plainArticle = article.toObject();
+        plainArticle.isOwner = req.user && article.author._id.equals(req.user._id);
+        return plainArticle;
+      });
+      res.json(articlesWithOwnership);
     } catch (err) {
       console.error("List articles error:", err);
       res.status(500).json({ error: "List failed" });
@@ -23,9 +32,11 @@ module.exports = {
   },
   get: async (req, res) => {
     try {
-      const a = await Article.findById(req.params.id).populate("author", "name email");
+      const a = await Article.findById(req.params.id).populate("author", "name avatar");
       if (!a) return res.status(404).json({ error: "Not found" });
-      res.json(a);
+      const plain = a.toObject();
+      plain.isOwner = req.user && a.author._id.equals(req.user._id);
+      res.json(plain);
     } catch (err) {
       console.error("Get article error:", err);
       res.status(500).json({ error: "Get failed" });

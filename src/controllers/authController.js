@@ -74,7 +74,7 @@ module.exports = {
       const valid = await bcrypt.compare(password, user.password);
       if (!valid) return res.status(401).json({ error: "Invalid credentials" });
       const token = jwt.sign({ id: user._id }, secret, { expiresIn });
-      res.json({ token });
+      res.json({token});
     } catch (err) {
       console.error("Login error:", err);
       res.status(500).json({ error: "Login failed" });
